@@ -8,10 +8,14 @@ working calendars and holidays, and updates the **critical path (CPM)**.
 | Phase | Scope | Status |
 |-------|-------|--------|
 | 1 | Pure-Python CPM scheduling engine + 2,000-project differential test suite | ✅ Done |
-| 2 | FastAPI REST layer, local SQLite/JSON storage, synthetic project generator | 🗓️ Planned |
-| 3 | React + TypeScript frontend: Gantt (drag/resize, critical path) + Kanban | 🗓️ Planned |
+| 2 | Incremental rescheduling: one edit on a 50,000-task project in under 50 ms | 🗓️ Planned |
+| 3 | Resource leveling (NP-hard) with feasibility and optimality-gap checks | 🗓️ Planned |
+| 4 | FastAPI REST layer, local SQLite/JSON storage, synthetic project generator | 🗓️ Planned |
+| 5 | React + TypeScript frontend: Gantt (drag/resize, critical path) + Kanban | 🗓️ Planned |
 
-See the [Roadmap](#roadmap) for what Phases 2 and 3 will deliver.
+See the [Roadmap](#roadmap) for what each planned phase will deliver.
+
+Licensed under the [MIT License](LICENSE).
 
 ## Folder structure
 
@@ -35,8 +39,8 @@ critical-path-planner/
 │   │   ├── test_engine.py       #   hand-computed CPM examples for every dependency type
 │   │   ├── test_cycles.py       #   self-loops, 3-cycles, 300 random injected cycles
 │   │   └── test_differential.py #   2,000 random DAG projects: engine == reference
-│   └── app/                     # Phase 2 (planned)
-└── frontend/                    # Phase 3 (planned)
+│   └── app/                     # Phase 4 (planned)
+└── frontend/                    # Phase 5 (planned)
 ```
 
 ## Phase 1: scheduling engine
@@ -105,7 +109,45 @@ On macOS/Linux, use `.venv/bin/python` instead of `.venv\Scripts\python`.
 
 ## Roadmap
 
-### Phase 2: REST API and local storage (planned)
+The hard part of this project is the engine. Phases 2 and 3 are two
+difficult scheduling problems, and each comes with a check anyone can run.
+Phases 4 and 5 build the app on top.
+
+### Phase 2: Incremental rescheduling for huge projects (planned)
+**Problem:** today every edit reschedules the whole project. On a project
+with 50,000 tasks and 150,000 dependencies, a single drag in the Gantt chart
+must update the screen in real time. The engine has to recompute only the
+tasks an edit can actually affect, in both the forward and backward passes.
+That includes the case where an edit moves the project finish date, which
+changes the late dates of tasks far from the edit.
+
+- `planner_core/incremental.py`: keeps the schedule in memory and applies
+  edits (move, resize, add/remove task or dependency, calendar change).
+  Each edit is followed only to the tasks it can change. Adding a dependency
+  that would create a cycle is rejected without touching the stored schedule.
+- **Check 1, differential:** 2,000 random projects × 200 random edits each.
+  After every edit, the incremental result must equal a full `schedule()` run
+  exactly, and on small projects it must also equal the brute-force reference.
+- **Check 2, benchmark:** `bench/incremental.py` on a generated project with
+  50,000 tasks and 150,000 dependencies. Target: a single edit takes under
+  50 ms at the 95th percentile. The benchmark also reports the speed-up over
+  a full recompute.
+
+### Phase 3: Resource leveling (planned)
+**Problem:** tasks need people or equipment with a limited daily capacity.
+Finding the shortest schedule that never overbooks a resource is NP-hard
+(the resource-constrained project scheduling problem). The engine needs a
+fast heuristic that still respects every dependency type, lag and holiday.
+
+- `planner_core/leveling.py`: serial schedule-generation with priority rules
+  (for example least float first), plus a local-search improvement pass.
+- **Check 1, feasibility:** on 2,000 random projects, no resource is ever
+  over capacity and every dependency still holds.
+- **Check 2, quality:** on small projects (up to 10 tasks), an exact
+  brute-force solver finds the true optimum. The test suite reports the
+  heuristic's average gap to it and fails if the gap grows above a set limit.
+
+### Phase 4: REST API and local storage (planned)
 FastAPI + Pydantic layer in `backend/app/`. It wraps `planner_core` without
 changing it.
 
@@ -128,7 +170,7 @@ backend/app/
 - `POST /samples/{size}` loads a synthetic project (small / medium / large).
 - Fully offline: no cloud services, no AI dependencies.
 
-### Phase 3: React frontend (planned)
+### Phase 5: React frontend (planned)
 Vite + React + TypeScript + Tailwind in `frontend/`.
 
 - **Gantt view:** task bars, dependency arrows, highlighted critical path,
@@ -136,7 +178,9 @@ Vite + React + TypeScript + Tailwind in `frontend/`.
   date and resizing a bar changes its duration; both trigger live rescheduling.
 - **Kanban view:** To Do / In Progress / Done columns backed by the same task
   store as the Gantt view.
+- **Resource view:** daily load per resource, with overbooked days marked
+  and a "level resources" button.
 - **Sample data loader:** a button to load synthetic projects of varying complexity.
 
 ### Later
-Multi-user sync, CSV/PDF export, resource leveling.
+Multi-user sync, CSV/PDF export.
