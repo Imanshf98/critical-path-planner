@@ -60,7 +60,7 @@ Duration 0 makes a milestone.
 | SF   | succ.finish ≥ pred.start  + lag    |
 
 Tasks also cannot start before the project start or before their optional
-`start_no_earlier_than` date. A Gantt drag will set that date in Phase 3.
+`start_no_earlier_than` date. A Gantt drag will set that date in Phase 5.
 `total_float = LS − ES`, and a task is critical when its float is 0.
 
 ### Usage

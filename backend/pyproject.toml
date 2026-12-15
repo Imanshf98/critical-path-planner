@@ -1,13 +1,13 @@
 [project]
 name = "planner-backend"
 version = "0.1.0"
-description = "Offline-first project planner: CPM auto-scheduling engine (+ FastAPI layer in Phase 2)"
+description = "Offline-first project planner: CPM auto-scheduling engine (+ FastAPI layer in Phase 4)"
 requires-python = ">=3.11"
 # The scheduling core (planner_core) is pure standard library: no runtime dependencies.
 dependencies = []
 
 [project.optional-dependencies]
-api = ["fastapi>=0.115", "pydantic>=2.8", "uvicorn>=0.30"]   # Phase 2
+api = ["fastapi>=0.115", "pydantic>=2.8", "uvicorn>=0.30"]   # Phase 4
 
 [dependency-groups]
 dev = ["pytest>=8.0", "pytest-xdist>=3.6"]

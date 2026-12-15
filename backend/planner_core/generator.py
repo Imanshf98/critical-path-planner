@@ -1,7 +1,7 @@
 """Deterministic random project generator (stdlib ``random`` only).
 
 Used by the differential test suite now, and by the synthetic-data endpoint
-in Phase 2. Same seed gives the same project.
+in Phase 4. Same seed gives the same project.
 """
 
 from __future__ import annotations

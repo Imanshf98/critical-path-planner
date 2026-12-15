@@ -1,7 +1,7 @@
 """Domain models for the scheduling core (standard library only).
 
 These immutable dataclasses are the engine's input and output contract. The
-REST layer (Phase 2) maps its Pydantic schemas onto them, which keeps the core
+REST layer (Phase 4) maps its Pydantic schemas onto them, which keeps the core
 free of any framework dependency.
 
 Semantics, on the working-day axis (see ``calendar.py``):
