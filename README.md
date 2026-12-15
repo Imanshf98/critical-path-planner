@@ -109,9 +109,10 @@ On macOS/Linux, use `.venv/bin/python` instead of `.venv\Scripts\python`.
 
 ## Roadmap
 
-The hard part of this project is the engine. Phases 2 and 3 are two
-difficult scheduling problems, and each comes with a check anyone can run.
-Phases 4 and 5 build the app on top.
+The hard part of this project is the engine. The next coding sessions are
+Phases 2 and 3: two difficult scheduling problems, each with rules that must
+hold and checks anyone can run. Phases 4 and 5 (the API and the app) come
+after those sessions and sit on top of the engine.
 
 ### Phase 2: Incremental rescheduling for huge projects (planned)
 **Problem:** today every edit reschedules the whole project. On a project
@@ -125,9 +126,16 @@ changes the late dates of tasks far from the edit.
   edits (move, resize, add/remove task or dependency, calendar change).
   Each edit is followed only to the tasks it can change. Adding a dependency
   that would create a cycle is rejected without touching the stored schedule.
+- **Design:** late dates are stored relative to the project end, so moving
+  the end date does not require updating every task. The task order is kept
+  up to date as links are added (dynamic topological ordering), so the loop
+  check searches only the affected part of the graph instead of re-sorting
+  every task.
 - **Check 1, differential:** 2,000 random projects × 200 random edits each.
   After every edit, the incremental result must equal a full `schedule()` run
   exactly, and on small projects it must also equal the brute-force reference.
+  Edits that would create a loop must be rejected and leave the schedule
+  exactly as it was.
 - **Check 2, benchmark:** `bench/incremental.py` on a generated project with
   50,000 tasks and 150,000 dependencies. Target: a single edit takes under
   50 ms at the 95th percentile. The benchmark also reports the speed-up over
@@ -142,10 +150,11 @@ fast heuristic that still respects every dependency type, lag and holiday.
 - `planner_core/leveling.py`: serial schedule-generation with priority rules
   (for example least float first), plus a local-search improvement pass.
 - **Check 1, feasibility:** on 2,000 random projects, no resource is ever
-  over capacity and every dependency still holds.
+  over capacity and every dependency still holds. With unlimited capacity,
+  the leveled schedule must equal the normal schedule exactly.
 - **Check 2, quality:** on small projects (up to 10 tasks), an exact
   brute-force solver finds the true optimum. The test suite reports the
-  heuristic's average gap to it and fails if the gap grows above a set limit.
+  heuristic's average gap to it and fails if the average gap is above 5%.
 
 ### Phase 4: REST API and local storage (planned)
 FastAPI + Pydantic layer in `backend/app/`. It wraps `planner_core` without
